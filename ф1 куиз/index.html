@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formula 1 Quiz Challenge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,800;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --f1-red: #e10600;
+            --f1-red-hover: #ff1e15;
+            --dark-bg: #0a0a0c;
+            --card-bg: rgba(26, 26, 30, 0.85);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --success: #00d95f;
+            --error: #ff3b3b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Update background to load podium background image */
+            background: linear-gradient(rgba(10, 10, 12, 0.7), rgba(10, 10, 12, 0.85)), url('podium_bg.png');
+            background-size: cover;
+            background-position: center bottom;
+            background-attachment: fixed;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+        }
+
+        /* Glassmorphism Card */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card.hidden {
+            display: none;
+        }
+
+        .card.fade-out {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+        
+        .card.fade-in {
+            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1, h2, h3 {
+            font-family: 'Montserrat', sans-serif;
+            font-style: italic;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 30px;
+            color: var(--text-main);
+            line-height: 1.4;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--f1-red);
+            color: white;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-style: italic;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            padding: 16px 32px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background: var(--f1-red-hover);
+            transform: scale(1.02);
+            box-shadow: 0 10px 20px rgba(225, 6, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 100%);
+            transform: skewX(-25deg);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            20% { left: 200%; }
+            100% { left: 200%; }
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        @media (min-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .option-btn.correct {
+            background: rgba(0, 217, 95, 0.1);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .option-btn.wrong {
+            background: rgba(255, 59, 59, 0.1);
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .progress-text {
+            color: var(--f1-red);
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-style: italic;
+        }
+
+        .score-text {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .explanation {
+            background: rgba(255, 255, 255, 0.02);
+            border-left: 4px solid var(--f1-red);
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 0 12px 12px 0;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .explanation.visible {
+            display: block;
+        }
+
+        .explanation strong {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+        }
+
+        .explanation p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .next-btn-container {
+            margin-top: 30px;
+            text-align: right;
+            display: none;
+        }
+
+        .next-btn-container.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .btn-sec {
+            background: transparent;
+            border: 1px solid var(--f1-red);
+            color: var(--f1-red);
+            padding: 12px 24px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            font-style: italic;
+            text-transform: uppercase;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-sec:hover {
+            background: var(--f1-red);
+            color: white;
+            box-shadow: 0 4px 12px rgba(225, 6, 0, 0.2);
+        }
+
+        /* Results Screen */
+        .results-content {
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 5rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-style: italic;
+            color: var(--f1-red);
+            margin: 20px 0;
+            text-shadow: 0 0 20px rgba(225, 6, 0, 0.3);
+        }
+
+        .results-message {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .flex-center {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="start-screen" class="card">
+            <h1>Formula 1 Quiz</h1>
+            <p class="subtitle">Проверете знанията си за най-престижния моторен спорт в света. Ще отговорите на 19 въпроса. Готови ли сте?</p>
+            <div class="flex-center">
+                <button class="btn" onclick="startQuiz()">Старт на играта</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="card hidden">
+            <div class="status-bar">
+                <span class="progress-text" id="question-counter">Въпрос 1 от 19</span>
+                <span class="score-text" id="score-counter">Резултат: 0</span>
+            </div>
+            
+            <h2 id="question-text">Question text goes here?</h2>
+            
+            <div class="options-grid" id="options-container">
+                <!-- Options will be dynamically injected here -->
+            </div>
+
+            <div id="explanation-box" class="explanation">
+                <strong>✅ Правилен отговор: <span id="correct-answer-text"></span></strong>
+                <p id="explanation-text">Explanation goes here.</p>
+            </div>
+
+            <div id="next-btn-box" class="next-btn-container">
+                <button class="btn-sec" onclick="nextQuestion()" id="next-btn">Следващ въпрос ➜</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="card hidden">
+            <div class="results-content">
+                <h1>Край на състезанието!</h1>
+                <div class="final-score" id="final-score-display">0/19</div>
+                <p class="results-message" id="results-message">Много добро представяне!</p>
+                <div class="flex-center">
+                    <button class="btn" onclick="restartQuiz()">Опитай отново</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // Original 9 questions
+            {
+                question: "Кой пилот има 7 световни титли във Формула 1?",
+                options: ["Fernando Alonso", "Lewis Hamilton", "Max Verstappen", "Kimi Räikkönen"],
+                answer: 1, // B) Lewis Hamilton
+                explanation: "Хамилтън е един от най-успешните пилоти в историята на спорта и печели общо 7 титли, изравнявайки рекорда на Michael Schumacher."
+            },
+            {
+                question: "Кой отбор има най-много титли при конструкторите?",
+                options: ["Mercedes-AMG Petronas", "McLaren", "Scuderia Ferrari", "Red Bull Racing"],
+                answer: 2, // C) Scuderia Ferrari
+                explanation: "Ferrari участва във Формула 1 още от 1950 г. и е най-успешният отбор по брой титли при конструкторите."
+            },
+            {
+                question: "Кой е най-младият световен шампион във Формула 1?",
+                options: ["Sebastian Vettel", "Lewis Hamilton", "Fernando Alonso", "Max Verstappen"],
+                answer: 0, // A) Sebastian Vettel
+                explanation: "Фетел печели първата си титла през 2010 г. на 23 години с отбора Red Bull Racing."
+            },
+            {
+                question: "Как се нарича мястото, където отборите сменят гуми по време на състезание?",
+                options: ["Пит стоп", "Стартова линия", "Подиум", "Бокс зона"],
+                answer: 0, // A) Пит стоп
+                explanation: "Пит стопът е моментът, когато колата спира в бокса за смяна на гуми или ремонт. Това често е ключово за стратегията на отбора."
+            },
+            {
+                question: "В коя държава се провежда Monaco Grand Prix?",
+                options: ["France", "Italy", "Monaco", "Spain"],
+                answer: 2, // C) Monaco
+                explanation: "Това е едно от най-престижните състезания във Формула 1 и се провежда по тесните улици на Монако."
+            },
+            {
+                question: "Кой пилот кара за отбора Red Bull Racing и е световен шампион от 2021 г.?",
+                options: ["Max Verstappen", "Lando Norris", "Charles Leclerc", "George Russell"],
+                answer: 0, // A) Max Verstappen
+                explanation: "Верстапен печели първата си световна титла през 2021 г. след много оспорван сезон срещу Lewis Hamilton."
+            },
+            {
+                question: "Колко точки получава пилотът, който завърши втори в състезание от Формула 1?",
+                options: ["20", "18", "15", "10"],
+                answer: 1, // B) 18
+                explanation: "Точковата система във Формула 1 дава 25 точки за първо място, 18 за второ и 15 за трето място."
+            },
+            {
+                question: "Кой финландски пилот спечели световната титла през 2007 г. с Scuderia Ferrari?",
+                options: ["Valtteri Bottas", "Mika Häkkinen", "Kimi Räikkönen", "Heikki Kovalainen"],
+                answer: 2, // C) Kimi Räikkönen
+                explanation: "Райконен печели титлата през 2007 г. в много драматичен сезон, като изпреварва съперниците си в последното състезание."
+            },
+            {
+                question: "Какво означава жълтият флаг във Формула 1?",
+                options: ["Състезанието е спряно", "Има опасност на пистата и изпреварването е забранено", "Пилотът трябва да влезе в бокса", "Състезанието е приключило"],
+                answer: 1, // B) Има опасност...
+                explanation: "Жълтият флаг предупреждава пилотите, че на пистата има инцидент или опасност и те трябва да намалят скоростта."
+            },
+            
+            // 10 New Questions
+            {
+                question: "Кой отбор е известен като \"Сребърните стрели\" (Silver Arrows)?",
+                options: ["Red Bull Racing", "McLaren", "Mercedes-AMG Petronas", "Alpine"],
+                answer: 2,
+                explanation: "Mercedes-AMG Petronas традиционно използват сребрист цвят за своите болиди и са известни с този прякор още от 30-те години на миналия век."
+            },
+            {
+                question: "На коя писта се провежда Гран При на Италия?",
+                options: ["Имола (Imola)", "Монца (Monza)", "Муджело (Mugello)", "Силвърстоун (Silverstone)"],
+                answer: 1,
+                explanation: "Монца е известна като \"Храмът на скоростта\" и традиционно приема Гран При на Италия."
+            },
+            {
+                question: "Кой пилот държи рекорда за най-много спечелени състезания в един сезон?",
+                options: ["Lewis Hamilton", "Michael Schumacher", "Max Verstappen", "Sebastian Vettel"],
+                answer: 2,
+                explanation: "През 2023 г. Max Verstappen счупи рекорда, печелейки зашеметяващите 19 от общо 22 състезания в календара."
+            },
+            {
+                question: "Коя система се използва за намаляване на въздушното съпротивление и улесняване на изпреварването?",
+                options: ["KERS", "ERS", "DRS", "HALO"],
+                answer: 2, // DRS
+                explanation: "DRS (Drag Reduction System) е подвижно задно крило, което пилотите могат да отварят в определени зони, за да увеличат максималната си скорост на правите."
+            },
+            {
+                question: "Какво е минималното позволено тегло на болид от Формула 1 (заедно с пилота)?",
+                options: ["750 кг", "798 кг", "850 кг", "600 кг"],
+                answer: 1,
+                explanation: "Според настоящите регулации, минималното тегло на колата заедно с пилота е 798 килограма."
+            },
+            {
+                question: "Кой е единственият пилот, печелил световната титла екс дом (посмъртно)?",
+                options: ["Ayrton Senna", "Jochen Rindt", "Gilles Villeneuve", "Niki Lauda"],
+                answer: 1, // Jochen Rindt
+                explanation: "Jochen Rindt печели титлата през 1970 г., след като загива трагично в квалификациите за Гран При на Италия на Монца."
+            },
+            {
+                question: "Какъв цвят е флагът, който указва на пилот, че трябва да пропусне по-бърз болид (при затваряне с обиколка)?",
+                options: ["Син", "Черен", "Бял", "Зелен"],
+                answer: 0,
+                explanation: "Синият флаг предупреждава по-бавен пилот, че е застигнат от лидерите и трябва безопасно да ги пропусне."
+            },
+            {
+                question: "Кой производител на гуми е ексклузивен доставчик за Формула 1 в момента?",
+                options: ["Michelin", "Bridgestone", "Pirelli", "Goodyear"],
+                answer: 2,
+                explanation: "Италианската компания Pirelli е единственият доставчик на гуми за всички отбори във Формула 1 от 2011 година насам."
+            },
+            {
+                question: "В кой град се намира новата улична писта, която дебютира през 2023 година под светлините на прожекторите?",
+                options: ["Маями (Miami)", "Лас Вегас (Las Vegas)", "Джида (Jeddah)", "Сингапур (Singapore)"],
+                answer: 1,
+                explanation: "През 2023 г. Лас Вегас прие грандиозно нощно състезание, чието трасе преминава през известната улица Strip."
+            },
+            {
+                question: "Кой пилот е известен с прякора \"Леденият\" (The Iceman)?",
+                options: ["Valtteri Bottas", "Kimi Räikkönen", "Mika Häkkinen", "Fernando Alonso"],
+                answer: 1,
+                explanation: "Kimi Räikkönen получи този прякор заради своето хладнокръвие на пистата и лаконичното си поведение извън нея."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreCounter = document.getElementById('score-counter');
+        const explanationBox = document.getElementById('explanation-box');
+        const correctAnswerText = document.getElementById('correct-answer-text');
+        const explanationText = document.getElementById('explanation-text');
+        const nextBtnBox = document.getElementById('next-btn-box');
+        const nextBtn = document.getElementById('next-btn');
+
+        function switchScreen(from, to) {
+            from.classList.remove('fade-in');
+            from.classList.add('fade-out');
+            setTimeout(() => {
+                from.classList.add('hidden');
+                to.classList.remove('hidden', 'fade-out');
+                to.classList.add('fade-in');
+            }, 400); // Wait for transition
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            switchScreen(startScreen, quizScreen);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            // Reset UI state for new question
+            explanationBox.classList.remove('visible');
+            nextBtnBox.classList.remove('visible');
+            optionsContainer.innerHTML = '';
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // Update Headers
+            questionCounter.innerText = `Въпрос ${currentQuestionIndex + 1} от ${questions.length}`;
+            scoreCounter.innerText = `Резултат: ${score}`;
+            questionText.innerText = currentQuestion.question;
+
+            // Generate Option Buttons
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.classList.add('option-btn');
+                const letter = String.fromCharCode(65 + index); // A, B, C, D
+                button.innerText = `${letter}) ${option}`;
+                button.onclick = () => selectAnswer(index, button, currentQuestion.options[index]);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedIndex, selectedButton, selectedText) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuestion.answer;
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+
+            // Disable all buttons
+            buttons.forEach(btn => btn.disabled = true);
+
+            // Highlight answers
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                score++;
+                scoreCounter.innerText = `Резултат: ${score}`;
+            } else {
+                selectedButton.classList.add('wrong');
+                // Highlight correct answer
+                buttons[currentQuestion.answer].classList.add('correct');
+            }
+
+            // Show explanation
+            const correctLetter = String.fromCharCode(65 + currentQuestion.answer);
+            correctAnswerText.innerText = `${correctLetter}) ${currentQuestion.options[currentQuestion.answer]}`;
+            explanationText.innerText = currentQuestion.explanation;
+            explanationBox.classList.add('visible');
+
+            // Check if last question
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerText = "Виж Резултата 🏁";
+            } else {
+                nextBtn.innerText = "Следващ въпрос ➜";
+            }
+            
+            nextBtnBox.classList.add('visible');
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                
+                // Add fade effect for smooth question transition
+                quizScreen.classList.remove('fade-in');
+                quizScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    loadQuestion();
+                    quizScreen.classList.remove('fade-out');
+                    quizScreen.classList.add('fade-in');
+                }, 400);
+
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            switchScreen(quizScreen, resultsScreen);
+            
+            const finalScoreDisplay = document.getElementById('final-score-display');
+            const resultsMessage = document.getElementById('results-message');
+            
+            finalScoreDisplay.innerText = `${score}/${questions.length}`;
+            
+            let message = "";
+            let percentage = score / questions.length;
+
+            if (score === questions.length) {
+                message = "🏆 Перфектно! Истински световен шампион! Знаеш всичко за Формула 1.";
+            } else if (percentage >= 0.8) {
+                message = "🥈 Страхотно представяне! Със сигурност би се качил на подиума.";
+            } else if (percentage >= 0.5) {
+                message = "🏎️ Добър опит! Имаш солидни знания, но можеш да подобриш времето си.";
+            } else {
+                message = "🔧 Имаш нужда от малко време в бокса. Опитай отново!";
+            }
+            
+            resultsMessage.innerText = message;
+        }
+
+        function restartQuiz() {
+            switchScreen(resultsScreen, startScreen);
+        }
+
+    </script>
+</body>
+</html>
